@@ -1,0 +1,89 @@
+/* Lab-only Authorization Services adapter. Never authorizes an operation.
+ * No credential reads, external processes, device access, or policy changes.
+ */
+#if defined(CLEVO_AUTHZ_TEST)
+#include "tests/abi_shim.h"
+#else
+#include <Security/AuthorizationPlugin.h>
+#endif
+#include <stdbool.h>
+#include <stdlib.h>
+#include <string.h>
+
+typedef struct {
+    OSStatus (*set_result)(AuthorizationEngineRef, AuthorizationResult);
+    OSStatus (*did_deactivate)(AuthorizationEngineRef);
+} Plugin;
+
+typedef struct {
+    Plugin callbacks;
+    AuthorizationEngineRef engine;
+    bool deactivated;
+    bool decided;
+} Mechanism;
+
+static OSStatus plugin_destroy(AuthorizationPluginRef ref) {
+    free(ref);
+    return errAuthorizationSuccess;
+}
+
+static OSStatus mechanism_create(AuthorizationPluginRef ref, AuthorizationEngineRef engine,
+                                 AuthorizationMechanismId name, AuthorizationMechanismRef *out) {
+    if (!out) return errAuthorizationInvalidPointer;
+    *out = NULL;
+    if (!ref || !engine || !name) return errAuthorizationInvalidPointer;
+    if (strcmp(name, "clevo-lab-only") != 0) return errAuthorizationDenied;
+    Mechanism *m = calloc(1, sizeof(*m));
+    if (!m) return errAuthorizationInternal;
+    m->callbacks = *(Plugin *)ref;
+    m->engine = engine;
+    *out = m;
+    return errAuthorizationSuccess;
+}
+
+static OSStatus mechanism_invoke(AuthorizationMechanismRef ref) {
+    Mechanism *m = ref;
+    if (!m) return errAuthorizationInvalidPointer;
+    if (m->deactivated || m->decided) return errAuthorizationDenied;
+    // Only deny exists until there is an independently validated trusted match channel.
+    m->decided = true;
+    return m->callbacks.set_result(m->engine, kAuthorizationResultDeny);
+}
+
+static OSStatus mechanism_deactivate(AuthorizationMechanismRef ref) {
+    Mechanism *m = ref;
+    if (!m) return errAuthorizationInvalidPointer;
+    if (m->deactivated) return errAuthorizationSuccess;
+    m->deactivated = true;
+    return m->callbacks.did_deactivate(m->engine);
+}
+
+static OSStatus mechanism_destroy(AuthorizationMechanismRef ref) {
+    free(ref);
+    return errAuthorizationSuccess;
+}
+
+static const AuthorizationPluginInterface lab_interface = {
+    .version = kAuthorizationPluginInterfaceVersion,
+    .PluginDestroy = plugin_destroy,
+    .MechanismCreate = mechanism_create,
+    .MechanismInvoke = mechanism_invoke,
+    .MechanismDeactivate = mechanism_deactivate,
+    .MechanismDestroy = mechanism_destroy,
+};
+
+__attribute__((visibility("default")))
+OSStatus AuthorizationPluginCreate(const AuthorizationCallbacks *callbacks, AuthorizationPluginRef *out,
+                                   const AuthorizationPluginInterface **iface) {
+    if (out) *out = NULL;
+    if (iface) *iface = NULL;
+    if (!callbacks || !out || !iface || !callbacks->SetResult || !callbacks->DidDeactivate)
+        return errAuthorizationInvalidPointer;
+    Plugin *p = calloc(1, sizeof(*p));
+    if (!p) return errAuthorizationInternal;
+    p->set_result = callbacks->SetResult;
+    p->did_deactivate = callbacks->DidDeactivate;
+    *out = p;
+    *iface = &lab_interface;
+    return errAuthorizationSuccess;
+}
