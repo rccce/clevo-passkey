@@ -22,3 +22,5 @@ jobs:
         run: python3 -B AuthorizationLab/Handoff/check-code.py
       - name: Test only a temporary lab right on the hosted runner
         run: python3 -B AuthorizationLab/Handoff/test.py --engine
+      - name: Verify the bound child verdict through a disposable system right
+        run: python3 -B AuthorizationLab/Handoff/check-code.py --engine

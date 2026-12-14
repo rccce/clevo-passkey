@@ -100,14 +100,19 @@ def isolated_rule(stage, executable):
         print("CLEANUP: verified temporary right and bundle are absent", flush=True)
 
 
-def main(engine=False):
-    if engine and not (
+def require_hosted_intel():
+    if not (
         os.environ.get("GITHUB_ACTIONS") == "true" and
         os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted" and
         re.fullmatch(r"[0-9]+", os.environ.get("GITHUB_RUN_ID", "")) and
         platform.system() == "Darwin" and platform.machine() == "x86_64"
     ):
         raise SystemExit("Engine mode is restricted to disposable GitHub-hosted Intel macOS.")
+
+
+def main(engine=False):
+    if engine:
+        require_hosted_intel()
     with tempfile.TemporaryDirectory(prefix="clevo-authz-handoff-") as temp, socket.socket() as server:
         stage = Path(temp)
         server.bind(("127.0.0.1", 0))

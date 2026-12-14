@@ -49,7 +49,7 @@ disposable child processes via Code Signing Services. Both are ad-hoc
 signed with the same identifier. A requirement pins the intended build's
 CodeDirectory hash in addition to checking the identifier. The expected
 build passes and the other build fails. It does not install anything,
-talk to the reader, or modify authorization rules.
+talk to the reader, or modify authorization rules in its default mode.
 
 This verifies a held child's code identity, not the identity of an arbitrary
 IPC peer or the provenance of a fingerprint verdict. The fixture generates
@@ -61,3 +61,14 @@ the matcher. Keep this experiment separate from the plug-in. Before even
 considering protected operations, separately validate the OS-provided peer
 identity over supported IPC, the user/session binding, the matcher and
 its dependencies, and the handling of cancelled or stale requests.
+
+The private-pipe test now sends a new 256-bit challenge only after accepting
+the held child's code identity. The expected build's fresh match reaches the
+lab callback; another build with the same signing identifier and readiness
+message never receives the request. An explicit no-match, the previous
+request's reply, modified challenge, malformed or duplicate frame, worker
+error and timeout all yield denial. The hosted-only engine mode repeats
+these cases through a disposable system test right and checks cleanup.
+Local default mode uses the standalone callback, not the authorization
+database. There is no independently launched service, real matcher,
+fingerprint capture, template access or login integration in this test.
