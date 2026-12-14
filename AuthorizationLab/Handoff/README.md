@@ -72,3 +72,40 @@ these cases through a disposable system test right and checks cleanup.
 Local default mode uses the standalone callback, not the authorization
 database. There is no independently launched service, real matcher,
 fingerprint capture, template access or login integration in this test.
+
+## Real-reader authorization experiment paused
+
+A real run returned a match for both the enrolled and non-enrolled
+control fingers. This is a failed trial even though the private response
+was fresh. The old test checked duplicate image digests only within one
+worker session; its two captures used different sessions. The current
+trial profile also uses the highest reference score and a threshold
+derived from just two unrelated enrollment controls. The log did not
+record scores or cross-session frame identity, so the cause is unproven.
+Do not deploy the real-reader test as authorization. No system rule, template,
+fingerprint image or feature was written.
+
+The read-only diagnose-reader.py tool keeps one calibrated session and
+one in-memory duplicate guard across all controls. It reports the maximum
+score and how many references reached the existing threshold. It never
+consults the authorization plug-in. Its self-test uses only synthetic scores.
+Keep the older template unchanged until the source of the false match is
+understood. Repeated isolated matches do not establish authentication safety.
+
+### Read-only offline tools
+
+- \`diagnose-reader.py --self-test\`: verify the control order, in-memory
+  repeat counter and score summaries with fake data. The normal mode reads
+  the existing encrypted reference locally, compares test touches, and
+  does not load an authorization plug-in.
+- \`compare-temporary.py --self-test\`: verify independent reference and
+  probe sessions, scoring, bounded single-sample retries and fail-closed
+  behavior after failed cleanup. The interactive diagnostic builds the
+  temporary references only in memory. Restarting the process discards
+  them; it never enrolls a replacement template.
+
+The cross-session experiment separated the enrolled and unenrolled controls
+  on a small sample; newer references separated that sample better. Earlier
+  tests also showed both a false acceptance and same-finger rejections.
+  Do not derive an authentication threshold or login policy from these
+  results. Real-reader authentication work is paused; these are diagnostics.
