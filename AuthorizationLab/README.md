@@ -15,7 +15,14 @@ cc -DCLEVO_AUTHZ_TEST -std=c17 -Wall -Wextra -Werror AuthorizationLab/Mechanism.
 /tmp/clevo-auth-lab-test
 ```
 
-下一阶段：只在可回滚的独立 macOS 上验证真正的授权引擎能加载组件，
-使用无系统特权的独立测试权限，保持原生规则与密码回退。此前还需设计并
-验证匹配进程的身份、请求绑定、失败即拒绝、取消以及超时行为。旧 Python
-验证器不能直接作为系统授权里的可信子进程，尤其不能由特权进程从下载目录加载。
+## 实际授权引擎验证
+
+机制在每次有效调用时均通过 `SetResult` 明确拒绝，包括系统再次调用同一个实例的情况。
+测试规则只允许一次尝试，不引用任何系统登录规则。
+2026-12-14，独立桌面测试在 Intel macOS 上确认插件被调用、拒绝回调成功、客户端收到
+`errAuthorizationDenied`（-60005），且测试规则和插件均已移除。
+这不是指纹匹配、登录、锁屏或系统凭据的验证。
+
+GitHub Actions 的 **Run Clevo Authorization Engine Lab (Intel)** 是独立的手动测试，
+只允许在一次性 GitHub 托管运行器修改临时授权规则。不要从真实系统运行该脚本。
+独立编译 workflow 不安装插件。不要让任何授权进程从下载目录加载旧 Python 匹配器。

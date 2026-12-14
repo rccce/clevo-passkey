@@ -20,7 +20,6 @@ typedef struct {
     Plugin callbacks;
     AuthorizationEngineRef engine;
     bool deactivated;
-    bool decided;
 } Mechanism;
 
 static OSStatus plugin_destroy(AuthorizationPluginRef ref) {
@@ -45,13 +44,17 @@ static OSStatus mechanism_create(AuthorizationPluginRef ref, AuthorizationEngine
 static OSStatus mechanism_invoke(AuthorizationMechanismRef ref) {
     Mechanism *m = ref;
     if (!m) return errAuthorizationInvalidPointer;
-    if (m->deactivated || m->decided) return errAuthorizationDenied;
-    // Only deny exists until there is an independently validated trusted match channel.
-    m->decided = true;
+    if (m->deactivated) return errAuthorizationDenied;
+    // Each active invocation, including an engine retry, reports its own denial.
 #if !defined(CLEVO_AUTHZ_TEST)
     os_log_error(OS_LOG_DEFAULT, "CLEVO_AUTHZ_LAB_INVOKED_DENY_V1");
 #endif
-    return m->callbacks.set_result(m->engine, kAuthorizationResultDeny);
+    OSStatus status = m->callbacks.set_result(m->engine, kAuthorizationResultDeny);
+#if !defined(CLEVO_AUTHZ_TEST)
+    if (status == errAuthorizationSuccess)
+        os_log_error(OS_LOG_DEFAULT, "CLEVO_AUTHZ_LAB_REPORTED_DENY_V1");
+#endif
+    return status;
 }
 
 static OSStatus mechanism_deactivate(AuthorizationMechanismRef ref) {

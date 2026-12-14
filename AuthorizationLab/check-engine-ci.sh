@@ -59,12 +59,14 @@ cat <<'PLIST' | sudo -n /usr/bin/security authorizationdb write "$right"
 <key>class</key><string>evaluate-mechanisms</string>
 <key>mechanisms</key><array><string>ClevoAuthLab:clevo-lab-only</string></array>
 <key>shared</key><false/>
+<key>tries</key><integer>1</integer>
 <key>comment</key><string>Disposable deny-only workflow test. Grants no system right.</string>
 </dict></plist>
 PLIST
 our_right=yes
 sudo -n /usr/bin/security authorizationdb read "$right" > "$dir/current.plist"
 /usr/libexec/PlistBuddy -c 'Print :mechanisms:0' "$dir/current.plist" | grep -Fx 'ClevoAuthLab:clevo-lab-only'
+test "$(/usr/libexec/PlistBuddy -c 'Print :tries' "$dir/current.plist")" = 1
 start="$(date '+%Y-%m-%d %H:%M:%S')"
 echo 'STAGE: run authorization client (20-second limit)'
 result=0
@@ -74,8 +76,9 @@ sleep 2
 # A missing marker is never treated as successful execution, even if the right was denied.
 echo 'STAGE: read invocation marker (12-second limit)'
 if bounded 12 sudo -n /usr/bin/log show --start "$start" --style compact --predicate \
-      'eventMessage == "CLEVO_AUTHZ_LAB_INVOKED_DENY_V1"' >"$dir/result.txt" &&
-      grep -q 'CLEVO_AUTHZ_LAB_INVOKED_DENY_V1' "$dir/result.txt" &&
+      'eventMessage == "CLEVO_AUTHZ_LAB_INVOKED_DENY_V1" OR eventMessage == "CLEVO_AUTHZ_LAB_REPORTED_DENY_V1"' >"$dir/result.txt" &&
+      grep -q 'CLEVO_AUTHZ_LAB_INVOKED_DENY_V1$' "$dir/result.txt" &&
+      grep -q 'CLEVO_AUTHZ_LAB_REPORTED_DENY_V1$' "$dir/result.txt" &&
       [[ "$result" == 0 ]]; then
     echo 'PASS: the macOS authorization engine invoked the lab plug-in and the custom right was denied.'
 else

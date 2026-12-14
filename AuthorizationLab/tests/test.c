@@ -47,22 +47,22 @@ int main(int argc, char **argv) {
     assert(bad == NULL && a.decisions == 0);
     assert(api->MechanismCreate(plug, (AuthorizationEngineRef)&a, "clevo-lab-only", &action) == errAuthorizationSuccess);
     assert(api->MechanismInvoke(action) == errAuthorizationSuccess && a.decisions == 1);
-    assert(api->MechanismInvoke(action) == errAuthorizationDenied && a.decisions == 1);
+    assert(api->MechanismInvoke(action) == errAuthorizationSuccess && a.decisions == 2);
     assert(api->MechanismDeactivate(action) == errAuthorizationSuccess && a.deactivations == 1);
     assert(api->MechanismDeactivate(action) == errAuthorizationSuccess && a.deactivations == 1);
     assert(api->MechanismDestroy(action) == errAuthorizationSuccess);
     assert(api->MechanismCreate(plug, (AuthorizationEngineRef)&a, "clevo-lab-only", &stopped) == errAuthorizationSuccess);
     assert(api->MechanismDeactivate(stopped) == errAuthorizationSuccess);
-    assert(api->MechanismInvoke(stopped) == errAuthorizationDenied && a.decisions == 1);
+    assert(api->MechanismInvoke(stopped) == errAuthorizationDenied && a.decisions == 2);
     assert(api->MechanismDestroy(stopped) == errAuthorizationSuccess);
     assert(api->MechanismCreate(plug, (AuthorizationEngineRef)&b, "clevo-lab-only", &action) == errAuthorizationSuccess);
     assert(api->MechanismInvoke(action) == errAuthorizationInternal && b.decisions == 1);
-    assert(api->MechanismInvoke(action) == errAuthorizationDenied && b.decisions == 1);
+    assert(api->MechanismInvoke(action) == errAuthorizationInternal && b.decisions == 2);
     assert(api->MechanismDestroy(action) == errAuthorizationSuccess);
     assert(api->PluginDestroy(plug) == errAuthorizationSuccess);
 #ifndef CLEVO_AUTHZ_TEST
     dlclose(bundle);
 #endif
-    puts("PASS: rejects unknown mechanisms, denies by default, no repeat decision, handles cancellation and callback error");
+    puts("PASS: rejects unknown mechanisms, denies by default, denies every active invocation, handles cancellation and callback error");
     return 0;
 }
