@@ -16,3 +16,14 @@ The default production-unready AuthorizationLab bundle remains deny-only.
 This fixture does not establish that a real matcher, enrolled template,
 broker executable, or logged-in session is trustworthy. Do not extend it to
 an OS login decision or use it for a production authorization.
+
+## Optional interactive real-reader lab
+
+On an Intel Mac that already has Clevo Fingerprint Trial 0.2 set up and enrolled,
+run `python3 -B AuthorizationLab/Handoff/live.py --check` for a read-only
+preflight, or run the same command without `--check` from the local Terminal
+for one live verification. Enter only the template passphrase. The command
+reads one normal GUI worker verdict, binds it to the ephemeral test request,
+and calls a standalone native plug-in with a simulated authorization callback.
+It does not install a plug-in, request a real right, write to the authorization
+database, read any login password, or write or retest enrollment.

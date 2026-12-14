@@ -16,5 +16,7 @@ jobs:
           persist-credentials: false
       - name: Standalone native plug-in with synthetic verdicts
         run: python3 -B AuthorizationLab/Handoff/test.py
+      - name: Run reader-to-plug-in contract with synthetic input
+        run: python3 -B AuthorizationLab/Handoff/live.py --self-test
       - name: Test only a temporary lab right on the hosted runner
         run: python3 -B AuthorizationLab/Handoff/test.py --engine
