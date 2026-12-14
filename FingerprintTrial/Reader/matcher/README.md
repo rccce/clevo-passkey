@@ -49,3 +49,16 @@ Both modes use generated data; they do not open USB or any user template.
 These checks demonstrate that the candidate blocks the single-reference
 and one-direction decision paths. They do not tell us which path caused a
 particular hardware observation, or establish a biometric error rate.
+
+Offline comparison command (same prepared matcher environment):
+  python3 -B -m matcher.benchmark_consensus
+
+With the default deterministic seed, twenty procedural ridge identities
+gave 60 same-identity and 1,140 different-identity trials. At the unchanged
+105 threshold, the original rule rejected 0/60 same-identity trials,
+and the two-reference reciprocal rule rejected 4/60. Both accepted 0/1,140
+different-identity trials. The smaller eight-identity run is a smoke
+check, not an independent dataset. The data was generated, captured
+nothing from the device, and does not establish biometric accuracy.
+The optional FVC DB4-B archive reader was not used for these results;
+the university download was unavailable in this run.
