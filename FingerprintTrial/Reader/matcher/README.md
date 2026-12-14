@@ -28,3 +28,24 @@ bash matcher/build.sh --wheel
 - [原项目 B3](https://github.com/rsd/fingerprint-06cb-0078/blob/3ed20e039e39fdcc47c7d2c3c0cbac70d6368e09/research/steps/b3-results.md) 在一人、十指、同一时段的 200 张图上反复抽样。各次比较不独立，也非跨用户验证。其统计不能直接外推到这台电脑。这里的自检仅验证输入边界、质量门槛、相关与无关的合成随机纹理得分，不代表真人识别成功或安全性验证。
 - [固定版 SIGFM](https://github.com/rsd/libfprint/tree/f9c60a25c95b8fcf805812bae1ddb984e2e568d9/libfprint/sigfm) 在设备分支中使用，不代表官方 libfprint 主线支持。sigfm/ 收录未经修改的四个源文件及 LGPL-2.1-or-later 授权文本；版权归 Matthieu Charette、Natasha England-Elbro、Timur Mangliev 等原作者。此目录的封装、构建和自检代码同样以 LGPL-2.1-or-later 提供（见 sigfm/COPYING）。
 - 2026-12-14 适配：pair.cpp 调用原 C++ 库；score_pair.py 改由 OpenCV Python 接口提取 SIFT、生成匹配并按原规则筛选和去重，geometry.cpp 复用原版角度计分循环。合成纹理回归在 Linux x86-64 的原版 C++ / OpenCV 4.10 与 wheel / OpenCV 5.1 上通过；未在该 Mac 上运行。不同 OpenCV 构建或浮点实现可能导致细小的分数差异。
+
+### Offline candidate: require reciprocal agreement
+
+The legacy local trial uses the highest score from five enrolled references.
+A single high-scoring reference can therefore decide the result. The
+experimental consensus module keeps the existing threshold, counts a vote
+only if both comparison directions meet it, requires two distinct reference
+votes, and excludes exact feature duplicates (including the probe itself).
+This can reject some genuine samples too. It is not linked into the
+installed application, operating-system authentication, or any passkey
+flow.
+
+From the Reader directory, run:
+  python3 -B -m matcher.test_consensus
+For the optional real SIGFM smoke test, use the existing matcher Python
+environment with OpenCV and geometry.so built, and append --with-matcher.
+Both modes use generated data; they do not open USB or any user template.
+
+These checks demonstrate that the candidate blocks the single-reference
+and one-direction decision paths. They do not tell us which path caused a
+particular hardware observation, or establish a biometric error rate.
