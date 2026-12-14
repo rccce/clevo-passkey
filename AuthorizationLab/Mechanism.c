@@ -1,4 +1,4 @@
-/* Lab-only Authorization Services adapter. Never authorizes an operation.
+/* Lab-only Authorization Services adapter. Default build can only deny.
  * No credential reads, external processes, device access, or policy changes.
  */
 #if defined(CLEVO_AUTHZ_TEST)
@@ -6,6 +6,9 @@
 #else
 #include <Security/AuthorizationPlugin.h>
 #include <os/log.h>
+#endif
+#if defined(CLEVO_HANDOFF_LAB)
+#include "Handoff/peer.h"
 #endif
 #include <stdbool.h>
 #include <stdlib.h>
@@ -47,11 +50,19 @@ static OSStatus mechanism_invoke(AuthorizationMechanismRef ref) {
     if (m->deactivated) return errAuthorizationDenied;
     // Each active invocation, including an engine retry, reports its own denial.
 #if !defined(CLEVO_AUTHZ_TEST)
+#if defined(CLEVO_HANDOFF_LAB)
+    os_log_error(OS_LOG_DEFAULT, "CLEVO_AUTHZ_HANDOFF_INVOKED_V1");
+#else
     os_log_error(OS_LOG_DEFAULT, "CLEVO_AUTHZ_LAB_INVOKED_DENY_V1");
 #endif
-    OSStatus status = m->callbacks.set_result(m->engine, kAuthorizationResultDeny);
+#endif
+    AuthorizationResult decision = kAuthorizationResultDeny;
+#if defined(CLEVO_HANDOFF_LAB)
+    if (clevo_lab_peer_confirmed()) decision = kAuthorizationResultAllow;
+#endif
+    OSStatus status = m->callbacks.set_result(m->engine, decision);
 #if !defined(CLEVO_AUTHZ_TEST)
-    if (status == errAuthorizationSuccess)
+    if (decision == kAuthorizationResultDeny && status == errAuthorizationSuccess)
         os_log_error(OS_LOG_DEFAULT, "CLEVO_AUTHZ_LAB_REPORTED_DENY_V1");
 #endif
     return status;
