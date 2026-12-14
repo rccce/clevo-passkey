@@ -1,0 +1,40 @@
+name: ClevoPasskey
+options:
+  deploymentTarget:
+    macOS: "26.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MACOSX_DEPLOYMENT_TARGET: "26.0"
+    ENABLE_HARDENED_RUNTIME: YES
+    CODE_SIGNING_ALLOWED: NO
+    CODE_SIGNING_REQUIRED: NO
+targets:
+  ClevoPasskey:
+    type: application
+    platform: macOS
+    sources:
+      - Host
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.clevo0078.lab.ClevoPasskey
+        INFOPLIST_FILE: Config/Host-Info.plist
+    dependencies:
+      - target: ClevoProvider
+        embed: true
+        codeSign: false
+  ClevoProvider:
+    type: app-extension
+    platform: macOS
+    sources:
+      - Provider
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.clevo0078.lab.ClevoPasskey.Provider
+        INFOPLIST_FILE: Config/Provider-Info.plist
+        APPLICATION_EXTENSION_API_ONLY: YES
+schemes:
+  ClevoPasskey:
+    build:
+      targets:
+        ClevoPasskey: all
