@@ -35,7 +35,10 @@ def compare(reference, probe, threshold, *, score=None):
     if len(reference) != REFERENCE_COUNT:
         raise ValueError("expected five enrolled references")
     if score is None:
-        from .score_pair import score_features
+        try:
+            from .score_pair import score_features
+        except ImportError:
+            from matcher.score_pair import score_features
         score = score_features
     current = _fingerprint(probe)
     seen = set()
