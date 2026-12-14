@@ -1,0 +1,15 @@
+name: Run Clevo Authorization Engine Lab (Intel)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  isolated-deny:
+    runs-on: macos-26-intel
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Verify a deny-only lab right on the disposable runner
+        run: bash AuthorizationLab/check-engine-ci.sh

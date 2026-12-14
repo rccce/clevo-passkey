@@ -5,6 +5,7 @@
 #include "tests/abi_shim.h"
 #else
 #include <Security/AuthorizationPlugin.h>
+#include <os/log.h>
 #endif
 #include <stdbool.h>
 #include <stdlib.h>
@@ -47,6 +48,9 @@ static OSStatus mechanism_invoke(AuthorizationMechanismRef ref) {
     if (m->deactivated || m->decided) return errAuthorizationDenied;
     // Only deny exists until there is an independently validated trusted match channel.
     m->decided = true;
+#if !defined(CLEVO_AUTHZ_TEST)
+    os_log_error(OS_LOG_DEFAULT, "CLEVO_AUTHZ_LAB_INVOKED_DENY_V1");
+#endif
     return m->callbacks.set_result(m->engine, kAuthorizationResultDeny);
 }
 
