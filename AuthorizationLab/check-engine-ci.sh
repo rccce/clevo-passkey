@@ -22,7 +22,7 @@ trap cleanup EXIT
 if sudo -n /usr/bin/security authorizationdb read "$right" >/dev/null 2>&1; then
     echo 'Refusing to overwrite an existing test rule.' >&2; exit 2
 fi
-sudo -n /usr/bin/test ! -e "$bundle" ||
+[[ ! -e "$bundle" && ! -L "$bundle" ]] ||
     { echo 'Refusing to overwrite an existing bundle.' >&2; exit 2; }
 s="$dir/ClevoAuthLab.bundle"
 mkdir -p "$s/Contents/MacOS"
@@ -33,7 +33,7 @@ xcrun clang -arch x86_64 -std=c17 -Wall -Wextra -Werror tests/request-deny.c \
     -framework Security -o "$dir/request-deny"
 /usr/bin/codesign --sign - --timestamp=none "$s"
 /usr/bin/codesign --verify --strict "$s"
-sudo -n /usr/bin/install -d -o root -g wheel -m 755 "$bundle"
+sudo -n /bin/mkdir -m 755 "$bundle"
 our_bundle=yes
 sudo -n /usr/bin/ditto "$s" "$bundle"
 sudo -n /usr/sbin/chown -R root:wheel "$bundle"
