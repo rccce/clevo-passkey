@@ -35,9 +35,9 @@ git push -u origin main
 
 要让 Chrome 或系统识别它为软件 Passkey 提供方，仍需接入经验证的本地匹配与独立凭据密钥、打包完整扩展、验证 [AutoFill Credential Provider entitlement](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.developer.authentication-services.autofill-credential-provider) 和签名／配置，再跑本机 WebAuthn+PRF 验收。不把任何系统口令、真实保险库、指纹模板上传给 GitHub；签名也不应使用仓库正文或明文日志。这里没有实现 USB FIDO2，并不等同于 YubiKey Bio。
 
-### Localhost credential core (next CI checkpoint)
+### Previous CI checkpoint: localhost credential core
 
-The unsigned workflow now compiles and runs tests for the separate localhost-only
+The previous unsigned workflow compiled and ran tests for the separate localhost-only
 ES256 core. Its registration output uses none attestation; assertion signs the
 authenticator data and the current client-data hash. Tests supply only synthetic
 match results; the shipping extension still cancels all requests, so it cannot use
@@ -48,3 +48,18 @@ Remaining acceptance on the target Mac: sign app + extension with the AutoFill
 capability; make the real matcher fail closed and match once per request;
 store a disposable localhost-only key in Keychain; verify browser registration,
 assertion and rejection after a wrong finger. PRF is a separate later test.
+
+### Live reader bridge (unsigned CI)
+- The extension accepts only `localhost`; no silent assertion. It requires an
+  authenticated reply to a fresh nonce bound to that exact request. The temporary
+  helper code is entered only in the native Clevo sheet, never in the browser.
+- The helper runs in your existing reader virtual environment, is local-only,
+  and uses the existing encrypted template. It waits for manual confirmation in
+  Terminal before each capture. Test harnesses can replace the sensor in their own
+  process; the helper command has no mock flag. No biometrics leave the helper.
+- This is not a security boundary against malware running as your local user.
+  The pairing code is ephemeral and must not be shared. No claims of liveness,
+  secure hardware key storage, USB FIDO2, or PRF are made.
+- CI compiles unsigned. Before any hardware/browser test, the host and extension
+  need compatible Apple signing/profiles for AutoFill and Keychain. Keep those
+  signing materials outside the public repo. Don't install the unsigned zip.

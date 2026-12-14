@@ -1,8 +1,7 @@
 import CryptoKit
 import Foundation
 
-/// Experimental WebAuthn primitives. This type is deliberately not wired to
-/// ASCredentialProviderViewController until a real one-shot matcher is available.
+/// Experimental WebAuthn primitives restricted to localhost.
 enum LocalhostPasskey {
     enum Rejection: Error { case unsupportedRequest, wrongCredential, verificationRequired }
     static let relyingParty = "localhost"
@@ -30,7 +29,7 @@ enum LocalhostPasskey {
     struct Record {
         let credentialID: Data
         let userHandle: Data
-        fileprivate let key: P256.Signing.PrivateKey
+        let key: P256.Signing.PrivateKey
         var publicKey: P256.Signing.PublicKey { key.publicKey }
     }
 

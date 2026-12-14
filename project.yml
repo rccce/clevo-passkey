@@ -19,6 +19,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.clevo0078.lab.ClevoPasskey
         INFOPLIST_FILE: Config/Host-Info.plist
+        CODE_SIGN_ENTITLEMENTS: Config/Host-AutoFill.entitlements
     dependencies:
       - target: ClevoProvider
         embed: true
@@ -32,6 +33,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.clevo0078.lab.ClevoPasskey.Provider
         INFOPLIST_FILE: Config/Provider-Info.plist
+        CODE_SIGN_ENTITLEMENTS: Config/Provider-AutoFill.entitlements
         APPLICATION_EXTENSION_API_ONLY: YES
 schemes:
   ClevoPasskey:

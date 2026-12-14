@@ -8,11 +8,10 @@ struct ClevoPasskeyApp: App {
             VStack(alignment: .leading, spacing: 12) {
                 Label("Clevo Passkey Lab", systemImage: "key.horizontal")
                     .font(.title2)
-                Text("Intel build scaffold")
+                Text("Experimental localhost provider")
                     .font(.headline)
-                Text("This build tests app and extension packaging only. " +
-                     "It never registers a passkey, signs a browser challenge, " +
-                     "or changes macOS authentication.")
+                Text("Use only with a disposable localhost test and the Clevo terminal helper. " +
+                     "This is not a system login provider or a USB security key.")
                     .fixedSize(horizontal: false, vertical: true)
                 Text("Provider embedded: " + (providerEmbedded ? "yes" : "no"))
                     .monospaced()
