@@ -23,6 +23,12 @@ jobs:
             HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
           fi
           xcodegen --version
+      - name: Test localhost credential core
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcrun swiftc Provider/LocalhostPasskey.swift Tests/LocalhostPasskeySmoke.swift -o "$RUNNER_TEMP/clevo-passkey-smoke"
+          "$RUNNER_TEMP/clevo-passkey-smoke"
       - name: Build unsigned app and provider
         shell: bash
         run: bash tools/build-intel.sh

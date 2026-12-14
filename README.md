@@ -34,3 +34,17 @@ git push -u origin main
 ## 下一步边界
 
 要让 Chrome 或系统识别它为软件 Passkey 提供方，仍需接入经验证的本地匹配与独立凭据密钥、打包完整扩展、验证 [AutoFill Credential Provider entitlement](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.developer.authentication-services.autofill-credential-provider) 和签名／配置，再跑本机 WebAuthn+PRF 验收。不把任何系统口令、真实保险库、指纹模板上传给 GitHub；签名也不应使用仓库正文或明文日志。这里没有实现 USB FIDO2，并不等同于 YubiKey Bio。
+
+### Localhost credential core (next CI checkpoint)
+
+The unsigned workflow now compiles and runs tests for the separate localhost-only
+ES256 core. Its registration output uses none attestation; assertion signs the
+authenticator data and the current client-data hash. Tests supply only synthetic
+match results; the shipping extension still cancels all requests, so it cannot use
+that path. No PRF or persistent key storage is implemented in this checkpoint.
+Do not install the unsigned artifact or use it with any real account.
+
+Remaining acceptance on the target Mac: sign app + extension with the AutoFill
+capability; make the real matcher fail closed and match once per request;
+store a disposable localhost-only key in Keychain; verify browser registration,
+assertion and rejection after a wrong finger. PRF is a separate later test.
