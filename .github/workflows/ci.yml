@@ -1,0 +1,38 @@
+name: Build Clevo Passkey (Intel)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  intel-macos:
+    runs-on: macos-26-intel
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Select runner Xcode and install project generator
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = x86_64
+          xcodebuild -version
+          xcrun --sdk macosx --show-sdk-version
+          if ! command -v xcodegen >/dev/null; then
+            HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
+          fi
+          xcodegen --version
+      - name: Build unsigned app and provider
+        shell: bash
+        run: bash tools/build-intel.sh
+      - name: Upload build
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: clevo-passkey-intel-unsigned
+          path: |
+            dist/ClevoPasskey-Intel-Unsigned.zip
+            dist/SHA256SUMS
+            dist/build-info.txt
+          if-no-files-found: error
+          retention-days: 7

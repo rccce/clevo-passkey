@@ -1,0 +1,13 @@
+/.ci-derived/
+/dist/
+/ClevoPasskey.xcodeproj/
+/*.xcworkspace/
+.DS_Store
+*.c78
+*.cab
+*.dll
+*.mobileprovision
+*.provisionprofile
+*.p12
+*.key
+__pycache__/
