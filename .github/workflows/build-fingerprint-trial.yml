@@ -1,0 +1,44 @@
+name: Build Clevo Fingerprint Trial (Intel)
+on:
+  push:
+    branches: ['fix/fingerprint-trial-ci']
+    paths: ['FingerprintTrial/**', '.github/workflows/build-fingerprint-trial.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build-intel:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Compile with Xcode and test short worker messages
+        working-directory: FingerprintTrial
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          bash -n setup.sh build-app.sh
+          python3 -m py_compile Reader/gui_worker.py
+          bash build-app.sh
+      - name: Package Intel build and reader source (no firmware, templates or credentials)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/package/Clevo Fingerprint Trial"
+          pkg="$RUNNER_TEMP/package/Clevo Fingerprint Trial"
+          ditto 'FingerprintTrial/Clevo Fingerprint Trial.app' "$pkg/Clevo Fingerprint Trial.app"
+          ditto FingerprintTrial/Reader "$pkg/Reader"
+          cp FingerprintTrial/setup.sh FingerprintTrial/README.md "$pkg/"
+          find "$pkg" -type d -name __pycache__ -prune -exec rm -r {} +
+          mkdir -p dist-trial
+          ditto -c -k --keepParent "$pkg" dist-trial/ClevoFingerprintTrial-Intel.zip
+          (cd dist-trial; shasum -a 256 ClevoFingerprintTrial-Intel.zip > SHA256SUMS)
+      - uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f
+        with:
+          name: clevo-fingerprint-trial-intel
+          path: dist-trial/
+          if-no-files-found: error
+          retention-days: 7
