@@ -10,13 +10,27 @@ right="io.clevo0078.lab.authorization.deny.$GITHUB_RUN_ID"
 bundle=/Library/Security/SecurityAgentPlugins/ClevoAuthLab.bundle
 our_bundle=no
 our_right=no
+bounded() {
+    python3 - "$@" <<'PYBOUND'
+import subprocess, sys
+limit, *argv = sys.argv[1:]
+try:
+    proc = subprocess.run(argv, timeout=float(limit))
+except subprocess.TimeoutExpired:
+    print(f"TIMEOUT after {limit}s: {argv[0]}", file=sys.stderr, flush=True)
+    sys.exit(124)
+sys.exit(proc.returncode if proc.returncode >= 0 else 128 - proc.returncode)
+PYBOUND
+}
 cleanup() {
+    echo 'STAGE: cleanup start'
     if [[ "$our_right" == yes ]]; then
-        sudo -n /usr/bin/security authorizationdb remove "$right" || return 1
+        bounded 10 sudo -n /usr/bin/security authorizationdb remove "$right" || return 1
     fi
     if [[ "$our_bundle" == yes ]]; then
-        sudo -n /bin/rm -r -- "$bundle" || return 1
+        bounded 10 sudo -n /bin/rm -r -- "$bundle" || return 1
     fi
+    echo 'STAGE: cleanup complete'
 }
 trap cleanup EXIT
 if sudo -n /usr/bin/security authorizationdb read "$right" >/dev/null 2>&1; then
@@ -52,13 +66,14 @@ our_right=yes
 sudo -n /usr/bin/security authorizationdb read "$right" > "$dir/current.plist"
 /usr/libexec/PlistBuddy -c 'Print :mechanisms:0' "$dir/current.plist" | grep -Fx 'ClevoAuthLab:clevo-lab-only'
 start="$(date '+%Y-%m-%d %H:%M:%S')"
-set +e
-"$dir/request-deny" "$right"
-result=$?
-set -e
+echo 'STAGE: run authorization client (20-second limit)'
+result=0
+bounded 20 "$dir/request-deny" "$right" || result=$?
+echo "STAGE: authorization client exited: $result"
 sleep 2
 # A missing marker is never treated as successful execution, even if the right was denied.
-if sudo -n /usr/bin/log show --start "$start" --style compact --predicate \
+echo 'STAGE: read invocation marker (12-second limit)'
+if bounded 12 sudo -n /usr/bin/log show --start "$start" --style compact --predicate \
       'eventMessage == "CLEVO_AUTHZ_LAB_INVOKED_DENY_V1"' >"$dir/result.txt" &&
       grep -q 'CLEVO_AUTHZ_LAB_INVOKED_DENY_V1' "$dir/result.txt" &&
       [[ "$result" == 0 ]]; then
