@@ -18,5 +18,7 @@ jobs:
         run: python3 -B AuthorizationLab/Handoff/test.py
       - name: Run reader-to-plug-in contract with synthetic input
         run: python3 -B AuthorizationLab/Handoff/live.py --self-test
+      - name: Verify identity of fixed-build child processes
+        run: python3 -B AuthorizationLab/Handoff/check-code.py
       - name: Test only a temporary lab right on the hosted runner
         run: python3 -B AuthorizationLab/Handoff/test.py --engine

@@ -48,7 +48,8 @@ def checked_child():
 
 def read_worker(argv, phrase, confirm, report, seconds=75):
     """Return 1 only for a new, single match from a successfully exited worker.
-    Return 2 for cancellation. All other cases deny. No device data is returned.
+    Return 0 only for a clean no-match, 2 for cancellation, and 3 for errors.
+    No device data is returned.
     """
     env = {"HOME": str(Path.home()), "PATH": SAFE_PATH}
     p = subprocess.Popen(argv, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
@@ -65,22 +66,22 @@ def read_worker(argv, phrase, confirm, report, seconds=75):
             while True:
                 remaining = deadline - time.monotonic()
                 if remaining <= 0 or not selector.select(remaining):
-                    return 0
+                    return 3
                 data = os.read(p.stdout.fileno(), 4096)
                 if not data:
                     break
                 pending += data
                 if len(pending) > MAX_FRAME:
-                    return 0
+                    return 3
                 while b"\n" in pending:
                     line, pending = pending.split(b"\n", 1)
                     try:
                         payload = json.loads(line)
                     except (ValueError, UnicodeError):
-                        return 0
+                        return 3
                     if (type(payload) is not dict or set(payload) != {"kind","message"} or
                             any(type(v) is not str for v in payload.values()) or result is not None):
-                        return 0
+                        return 3
                     kind, message = payload["kind"], payload["message"]
                     if kind == "ready":
                         count += 1
@@ -92,13 +93,14 @@ def read_worker(argv, phrase, confirm, report, seconds=75):
                     elif kind in {"match", "noMatch", "error"}:
                         result = kind
                     else:
-                        return 0
+                        return 3
         if pending or time.monotonic() >= deadline:
-            return 0
-        return int(p.wait(timeout=max(0.05, deadline-time.monotonic())) == 0 and
-                   count > 0 and result == "match")
+            return 3
+        if p.wait(timeout=max(0.05, deadline-time.monotonic())) != 0 or not count:
+            return 3
+        return {"match": 1, "noMatch": 0}.get(result, 3)
     except (OSError, subprocess.TimeoutExpired):
-        return 0
+        return 3
     except KeyboardInterrupt:
         return 2
     finally:
@@ -140,9 +142,10 @@ def build(stage, server):
     return generated[:32], scope
 
 
-def handoff(stage, server, private, scope, decision):
+def handoff(stage, server, private, scope, decision, right=None):
     expect = "allow" if decision == 1 else "deny"
-    with subprocess.Popen([stage/"invoke", stage/"plugin", expect],
+    client = [stage/"request", right, expect] if right else [stage/"invoke", stage/"plugin", expect]
+    with subprocess.Popen(client,
                           stdout=subprocess.PIPE, stderr=subprocess.PIPE) as p:
         try:
             with server.accept()[0] as connection:
@@ -154,7 +157,7 @@ def handoff(stage, server, private, scope, decision):
                 signature = command(stage/"signer", "sign", data=private + challenge + mark)
                 connection.sendall(mark + bytes([len(signature)]) + signature)
             out, _ = p.communicate(timeout=5)
-            if p.returncode or out.strip() != f"LAB_VERDICT: {expect}".encode():
+            if p.returncode or not out.rstrip().endswith(f"LAB_VERDICT: {expect}".encode()):
                 raise RuntimeError("插件没有返回预期的测试判定。")
             return expect
         finally:
@@ -202,7 +205,7 @@ def main():
         private, scope = build(stage, server)
         if args.self_test:
             for mode, wanted in [("matching", 1), ("different", 0), ("cancel", 2),
-                                 ("no-ready", 0), ("duplicate", 0), ("bad-exit", 0), ("timeout", 0)]:
+                                 ("no-ready", 3), ("duplicate", 3), ("bad-exit", 3), ("timeout", 3)]:
                 decision = read_worker([sys.executable, "-IB", "-c", FAKE, mode],
                                        "synthetic-fixture-only",
                                        lambda _m,_d: mode != "cancel", lambda _m: None,
