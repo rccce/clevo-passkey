@@ -20,6 +20,9 @@ struct Verdict {
     }
 }
 
+let runtimePath = FileManager.default.homeDirectoryForCurrentUser
+    .appendingPathComponent("Library/Application Support/ClevoFingerprintTrial/Reader-v2", isDirectory: true)
+
 final class Model: ObservableObject {
     @Published var status = "先录入指纹，或使用这版应用已经录入的模板。"
     @Published var mode = ""
@@ -66,11 +69,12 @@ final class Model: ObservableObject {
     func start(_ action: String, _ phrase: String) {
         guard mode.isEmpty, child == nil, !phrase.isEmpty else { return }
         lock()
-        let base = Bundle.main.bundleURL.deletingLastPathComponent()
-        let worker = base.appendingPathComponent("Reader/gui_worker.py")
-        let py = base.appendingPathComponent("Reader/matcher/.venv/bin/python")
-        guard FileManager.default.isExecutableFile(atPath: py.path) else {
-            status = "缺少本地读头组件。请从原文件夹运行安装脚本。"; return
+        let worker = runtimePath.appendingPathComponent("gui_worker.py")
+        let py = runtimePath.appendingPathComponent("matcher/.venv/bin/python")
+        guard FileManager.default.isExecutableFile(atPath: py.path),
+              FileManager.default.isReadableFile(atPath: worker.path),
+              FileManager.default.isReadableFile(atPath: runtimePath.appendingPathComponent("vendor.cab").path) else {
+            status = "缺少本地读头组件。请运行新版安装脚本。"; return
         }
         guard var secret = try? JSONEncoder().encode(phrase) else { return }
         secret.append(10)
@@ -240,6 +244,9 @@ func testPipeHandshake() throws {
     init() {
         _ = Darwin.signal(SIGPIPE, SIG_IGN)
         if CommandLine.arguments.dropFirst().first == "--self-test" {
+            precondition(runtimePath.lastPathComponent == "Reader-v2")
+            precondition(runtimePath.path.hasPrefix(FileManager.default.homeDirectoryForCurrentUser.path + "/Library/Application Support/"))
+            print("PASS: worker path is independent of the app bundle location")
             var result = Verdict()
             result.take(Event(kind: "ready", message: ""))
             precondition(!result.approved(0, "verify"))
